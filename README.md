@@ -80,6 +80,7 @@ python -m pytest
 ## Limits
 
 - Automatic detection misses things. Check the result before sharing a document.
+- Street addresses and id numbers, such as medical record numbers, have no rule of their own, so they usually stay visible. Cities and states are found.
 - Phone numbers from outside the US are found only when they start with `+` and a country code.
 - Scanned PDFs aren't supported, because they contain pictures of text.
 - Batches of PDFs come back as text files, without the original layout.
