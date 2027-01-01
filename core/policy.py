@@ -11,7 +11,6 @@ from typing import Dict, Any
 class EntityPolicy:
     id: str
     action: str
-    threshold: float = 0.75
     placeholder: str | None = None
     mask_rules: Dict[str, Any] | None = None
 
@@ -21,10 +20,6 @@ class Policy:
     entities: Dict[str, EntityPolicy]
     preserve_separators: bool = True
     pseudonym_scope: str = "per_document"
-
-    def threshold_for(self, ent: str) -> float:
-        ep = self.entities.get(ent)
-        return ep.threshold if ep else 0.5
 
     def action_for(self, ent: str) -> str:
         ep = self.entities.get(ent)
@@ -44,7 +39,6 @@ def load_policy(path: str) -> Policy:
         entities[ent_id] = EntityPolicy(
             id=ent_id,
             action=props.get("action", "redact"),
-            threshold=float(props.get("threshold", 0.75)),
             placeholder=props.get("placeholder"),
             mask_rules=props.get("mask_rules"),
         )

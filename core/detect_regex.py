@@ -13,6 +13,8 @@ EMAIL_RE = re.compile(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b")
 PHONE_RE = re.compile(
     r"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b"
 )
+# Other countries: "+", then 8 to 15 digits. Without the "+" a number is too ambiguous.
+INTL_PHONE_RE = re.compile(r"(?<!\w)\+\d(?:[ .()\u00a0-]{0,2}\d){7,14}\b")
 SSN_RE = re.compile(
     r"\b(?!000|666|9\d{2})\d{3}[- ]?(?!00)\d{2}[- ]?(?!0000)\d{4}\b"
 )
@@ -40,7 +42,7 @@ def find_regex_spans(text: str, policy: Policy) -> List[Span]:
 
     # Phone
     if "PHONE" in policy.entities:
-        for m in PHONE_RE.finditer(text):
+        for m in [*PHONE_RE.finditer(text), *INTL_PHONE_RE.finditer(text)]:
             spans.append(
                 Span(
                     start=m.start(),

@@ -3,7 +3,7 @@ from pathlib import Path
 import io
 import zipfile
 
-import fitz  # PyMuPDF
+import pymupdf
 import streamlit as st
 
 # Make project root importable (so core/ and api/ work)
@@ -19,7 +19,7 @@ from core.redact_pdf import redact_pdf_bytes
 
 def extract_text_from_pdf_bytes(data: bytes) -> str:
     """Extract plain text from a PDF (one big string)."""
-    doc = fitz.open(stream=data, filetype="pdf")
+    doc = pymupdf.open(stream=data, filetype="pdf")
     texts = []
     for page in doc:
         texts.append(page.get_text("text"))
@@ -202,6 +202,7 @@ if operation_mode == "Single document":
                             st.session_state["uploaded_pdf_bytes"],
                             policy_path=policy_path,
                             mode=mode,
+                            allowed_entities=allowed,
                         )
                     except Exception as e:
                         st.error(f"Failed to visually redact PDF: {e}")
