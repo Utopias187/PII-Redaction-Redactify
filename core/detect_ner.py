@@ -25,7 +25,7 @@ LABEL_TO_ENTITY = {
     "LOC": "ADDRESS",   # general locations
     "FAC": "ADDRESS",   # facilities (can contain hospital names/locations)
     "ORG": None,        # you can map this to ORG_NAME later if you add it to policy
-    "DATE": "DOB",      # heuristic: treat DATE as DOB; policy threshold can be high
+    "DATE": "DOB",      # heuristic: treat DATE as DOB; see ner_spans
 }
 
 
@@ -56,6 +56,10 @@ def ner_spans(text: str, policy: Policy) -> List[Span]:
     for ent in doc.ents:
         mapped = _map_label(ent.label_, policy)
         if mapped is None:
+            continue
+
+        # Without a digit it's a weekday or a length of time ("three years"), not a birth date
+        if mapped == "DOB" and not any(c.isdigit() for c in ent.text):
             continue
 
         # spaCy doesn't expose per-entity probs by default, so we give a

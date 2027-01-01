@@ -2,42 +2,32 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import List
 from core.models import Span
 
 
 def merge_spans(primary: List[Span], extra: List[Span] | None = None) -> List[Span]:
     """
-    Merge two span lists and resolve overlaps by:
-    - preferring higher confidence
-    - breaking ties by preferring longer spans
+    Merge two span lists so that no two spans overlap.
+
+    The higher confidence wins, then the longer span. Whatever the winner does not
+    cover stays as its own span, so no detected text is left visible.
     """
-
-    spans = list(primary)
-    if extra:
-        spans.extend(extra)
-
-    if not spans:
-        return []
-
-    spans.sort(key=lambda s: (s.start, -s.end))
+    candidates = sorted(
+        [*primary, *(extra or [])], key=lambda s: (-s.conf, -s.length(), s.start)
+    )
 
     result: List[Span] = []
-    for span in spans:
-        if not result:
-            result.append(span)
-            continue
+    for span in candidates:
+        pieces = [(span.start, span.end)]
+        for kept in result:
+            pieces = [
+                (start, end)
+                for a, b in pieces
+                for start, end in ((a, min(b, kept.start)), (max(a, kept.end), b))
+                if start < end
+            ]
+        result.extend(replace(span, start=start, end=end) for start, end in pieces)
 
-        last = result[-1]
-        if not last.overlaps(span):
-            result.append(span)
-            continue
-
-        # On overlap, choose better span
-        if span.conf > last.conf + 1e-6:
-            result[-1] = span
-        elif abs(span.conf - last.conf) <= 1e-6 and span.length() > last.length():
-            result[-1] = span
-        # else keep last
-
-    return result
+    return sorted(result, key=lambda s: s.start)

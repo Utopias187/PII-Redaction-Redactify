@@ -1,6 +1,6 @@
 # api/schemas.py
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel
 
 
@@ -15,7 +15,8 @@ class SpanSchema(BaseModel):
 
 class RedactRequest(BaseModel):
     text: str
-    policy_name: str = "configs/policy.yaml"
+    # Add a policy here to offer it. The API must not open any path a caller sends.
+    policy_name: Literal["configs/policy.yaml"] = "configs/policy.yaml"
     mode: str = "placeholder"  # or "mask"
 
 

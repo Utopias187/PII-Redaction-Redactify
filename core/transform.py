@@ -6,6 +6,12 @@ from typing import List, Dict
 from core.models import Span
 from core.policy import Policy
 
+DEFAULT_PLACEHOLDERS = {
+    "pseudonymize": "{ent}_{n}",
+    "redact": "[{ent}]",
+    "replace": "{ent}_VALUE",
+}
+
 
 def apply_actions(text: str, spans: List[Span], policy: Policy, mode: str) -> str:
     """
@@ -17,7 +23,12 @@ def apply_actions(text: str, spans: List[Span], policy: Policy, mode: str) -> st
       - "blackout": cover PII spans with █ characters
       - "whiteout": cover PII spans with spaces
     """
-    pseudo_counters: Dict[str, int] = {}
+    numbers: Dict[str, Dict[str, int]] = {}
+
+    def number_for(ent: str, original: str) -> int:
+        # The same value keeps the same number, whatever its case or line breaks
+        seen = numbers.setdefault(ent, {})
+        return seen.setdefault(" ".join(original.split()).casefold(), len(seen) + 1)
 
     spans_sorted = sorted(spans, key=lambda s: s.start)
     out_parts = []
@@ -34,27 +45,11 @@ def apply_actions(text: str, spans: List[Span], policy: Policy, mode: str) -> st
         replacement = original
 
         # --- Policy-driven action ---
-        if action == "pseudonymize":
-            ix = pseudo_counters.get(ent, 0) + 1
-            pseudo_counters[ent] = ix
-            placeholder = (ep.placeholder or f"{ent}_{{n}}").replace("{n}", str(ix))
-            replacement = placeholder
-
-        elif action == "redact":
-            placeholder = ep.placeholder or f"[{ent}]"
-            # support ADDRESS_{n} / DATE_{n} style placeholders
+        if action in DEFAULT_PLACEHOLDERS:
+            placeholder = ep.placeholder or DEFAULT_PLACEHOLDERS[action].replace("{ent}", ent)
+            # support PERSON_{n} / DATE_{n} style placeholders
             if "{n}" in placeholder:
-                ix = pseudo_counters.get(ent, 0) + 1
-                pseudo_counters[ent] = ix
-                placeholder = placeholder.replace("{n}", str(ix))
-            replacement = placeholder
-
-        elif action == "replace":
-            placeholder = ep.placeholder or f"{ent}_VALUE"
-            if "{n}" in placeholder:
-                ix = pseudo_counters.get(ent, 0) + 1
-                pseudo_counters[ent] = ix
-                placeholder = placeholder.replace("{n}", str(ix))
+                placeholder = placeholder.replace("{n}", str(number_for(ent, original)))
             replacement = placeholder
 
         elif action == "mask":
